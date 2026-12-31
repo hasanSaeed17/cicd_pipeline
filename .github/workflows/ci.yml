@@ -1,37 +1,41 @@
-name: Static Website CI
-# Trigger the workflow
+name: Deploy Static Website
+
 on:
   push:
     branches:
       - main
-  pull_request:
-    branches:
-      - main
-# Jobs to execute
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
 jobs:
-  build:
-    name: Validate Static Website
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
     runs-on: ubuntu-latest
+
     steps:
-      # Step 1: Get repository code
       - name: Checkout Repository
         uses: actions/checkout@v4
-      # Step 2: Check HTML files
-      - name: Validate HTML
-        run: |
-          echo "Checking HTML files..."
-          test -f index.html
-          echo "HTML file exists!"
-      # Step 3: Check CSS file
-      - name: Validate CSS
-        run: |
-          test -f style.css
-          echo "CSS file exists!"
-      # Step 4: Check JavaScript file
-      - name: Validate JavaScript
-        run: |
-          test -f script.js
-          echo "JavaScript file exists!"
-      # Step 5: CI completed
-      - name: CI Success
-        run: echo "Static website validation completed!"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Website Files
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
